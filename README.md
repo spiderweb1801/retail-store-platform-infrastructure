@@ -15,6 +15,7 @@ We are going to work sequentially on the below:
     i. S3 backend
     j. RDS instances (later, not at the start)
     k. EBS (later, not at the start)
+    l. need to have OIDC in place for the deployment from githubaction
 
 2. Start and destroy feature in a script that deploys and destroys the entire infrastructure in one go everytime we need to either create or destroy.
 
