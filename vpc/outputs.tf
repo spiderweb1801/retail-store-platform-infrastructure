@@ -13,6 +13,11 @@ output "public_subnet_ids" {
   description = "Public subnets for ALB, NLB, etc."
 }
 
+output "db_subnet_ids" {
+  value       = module.vpc.db_subnet_ids
+  description = "DB subnet IDs."
+}
+
 output "public_subnet_map" {
   value       = module.vpc.public_subnet_map
   description = "Public subnets for ALB, NLB, etc."
