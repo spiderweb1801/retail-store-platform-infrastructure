@@ -6,7 +6,6 @@ data "aws_availability_zones" "available" {
 # Locals Block
 locals {
   azs = slice(data.aws_availability_zones.available.names, 0, 2)
-
   # App (private) subnets: 2x /18 from 10.0.0.0/16 (newbits = 2 -> /18)
   private_subnets = [for k, az in local.azs : cidrsubnet(var.vpc_cidr, 2, k)]
 
