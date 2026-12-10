@@ -8,7 +8,7 @@ terraform {
   }
   # Remote Backend
   backend "s3" {
-    bucket       = "tfstate-dev-ap-south-1-rspi" // need to update
+    bucket       = "tfstate-dev-ap-south-1-lby107" // need to update
     key          = "dev/vpc/terraform.tfstate"   // need to update
     region       = "ap-south-1"                  // need to update
     encrypt      = true
