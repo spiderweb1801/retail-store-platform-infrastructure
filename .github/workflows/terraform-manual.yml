@@ -154,12 +154,16 @@ jobs:
         working-directory: ${{ matrix.folder }}
         run: terraform init -input=false
 
-      - name: Terraform Apply (Provision)
-        if: inputs.action == 'provision'
+      - name: Run Terraform (${{ inputs.action }})
         working-directory: ${{ matrix.folder }}
-        run: terraform apply -input=false -auto-approve
-
-      - name: Terraform Destroy
-        if: inputs.action == 'destroy'
-        working-directory: ${{ matrix.folder }}
-        run: terraform destroy -input=false -auto-approve
+        run: |
+          set -euo pipefail
+          echo "inputs.action is: '${{ inputs.action }}'"
+          if [ "${{ inputs.action }}" = "destroy" ]; then
+            terraform destroy -input=false -auto-approve
+          elif [ "${{ inputs.action }}" = "provision" ]; then
+            terraform apply -input=false -auto-approve
+          else
+            echo "Unexpected action: '${{ inputs.action }}'"
+            exit 1
+          fi
