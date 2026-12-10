@@ -54,9 +54,21 @@ on:
         options:
           - provision
           - destroy
-      folders:
-        description: 'JSON array of root folders (e.g. ["vpc","eks"])'
+      scope:
+        description: "Target all infra folders (excl. modules & s3_remote_backend) or a single folder"
         required: true
+        type: choice
+        default: single
+        options:
+          - single
+          - all
+      folder:
+        description: "Target folder name when scope is 'single' (e.g. vpc, eks)"
+        required: false
+        type: string
+      confirm_destroy:
+        description: "Required when action is 'destroy': type DESTROY to proceed"
+        required: false
         type: string
 
 permissions:
@@ -64,13 +76,66 @@ permissions:
   id-token: write
 
 jobs:
+  resolve-targets:
+    name: Resolve Target Folders
+    runs-on: ubuntu-latest
+    outputs:
+      folders: ${{ steps.targets.outputs.folders }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate inputs & build folder matrix
+        id: targets
+        run: |
+          set -euo pipefail
+
+          if [ "${{ inputs.action }}" = "destroy" ] && [ "${{ inputs.confirm_destroy }}" != "DESTROY" ]; then
+            echo "Error: Set confirm_destroy to DESTROY when action is 'destroy'."
+            exit 1
+          fi
+
+          if [ "${{ inputs.scope }}" = "single" ]; then
+            TARGET_DIR="${{ inputs.folder }}"
+            if [ -z "$TARGET_DIR" ]; then
+              echo "Error: 'folder' is required when scope is 'single'."
+              exit 1
+            fi
+            if [ "$TARGET_DIR" = "modules" ] || [ "$TARGET_DIR" = "s3_remote_backend" ]; then
+              echo "Error: Running manual apply/destroy on '$TARGET_DIR' is blocked."
+              exit 1
+            fi
+            if [ ! -d "$TARGET_DIR" ]; then
+              echo "Error: Folder '$TARGET_DIR' does not exist."
+              exit 1
+            fi
+            FOLDERS_JSON="[\"$TARGET_DIR\"]"
+          else
+            FOLDERS_JSON=$(find . -maxdepth 1 -mindepth 1 -type d \
+              ! -name '.*' \
+              ! -name 'modules' \
+              ! -name 's3_remote_backend' \
+              -exec basename {} \; \
+              | sort \
+              | awk 'BEGIN { ORS=""; print "[" } { printf "%s\"%s\"", (NR>1 ? "," : ""), $0 } END { print "]" }')
+          fi
+
+          if [ "$FOLDERS_JSON" = "[]" ]; then
+            echo "Error: No eligible target folders found."
+            exit 1
+          fi
+
+          echo "Resolved folders: $FOLDERS_JSON"
+          echo "folders=$FOLDERS_JSON" >> "$GITHUB_OUTPUT"
+
   run-terraform:
     name: Terraform ${{ inputs.action }} (${{ matrix.folder }})
+    needs: resolve-targets
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        folder: ${{ fromJson(inputs.folders) }}
+        folder: ${{ fromJson(needs.resolve-targets.outputs.folders) }}
 
     steps:
       - name: Checkout code
