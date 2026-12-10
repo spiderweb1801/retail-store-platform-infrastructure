@@ -53,33 +53,66 @@ on:
 
 permissions:
   contents: read
-  id-token: write       # Required for AWS OIDC authentication
-  pull-requests: write  # Optional: if posting plan output as a PR comment
+  id-token: write
+  pull-requests: write
 
 jobs:
-  terraform-pr-plan:
-    name: Terraform Plan (PR)
-    if: github.event_name == 'pull_request'
+  detect-changed-folders:
+    name: Detect Changed Root Folders
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./terraform # Change if your .tf files are at repo root (.)
+    outputs:
+      folders: ${{ steps.changed.outputs.folders }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find changed root folders (excluding modules)
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_REF="origin/${{ github.base_ref }}"
+            HEAD_REF="HEAD"
+          else
+            BASE_REF="HEAD~1"
+            HEAD_REF="HEAD"
+          fi
+
+          # Handle initial commit edge case if HEAD~1 does not exist
+          if ! git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
+            CHANGED_FILES=$(git ls-files)
+          else
+            CHANGED_FILES=$(git diff --name-only "$BASE_REF" "$HEAD_REF")
+          fi
+
+          FOLDERS=$(echo "$CHANGED_FILES" \
+            | awk -F'/' 'NF >= 2 { print $1 }' \
+            | sort -u \
+            | grep -v '^modules$' \
+            | while read -r dir; do
+                if [ -d "$dir" ]; then
+                  echo "$dir"
+                fi
+              done \
+            | jq -R -s -c 'split("\n") | map(select(length > 0))')
+
+          echo "Detected folders: $FOLDERS"
+          echo "folders=$FOLDERS" >> "$GITHUB_OUTPUT"
+
+  terraform:
+    name: Terraform (${{ matrix.folder }})
+    needs: detect-changed-folders
+    if: needs.detect-changed-folders.outputs.folders != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ${{ fromJson(needs.detect-changed-folders.outputs.folders) }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        
-      - name: Debug OIDC sub claim
-        working-directory: .
-        env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
-        run: |
-          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r '.value')
-          PAYLOAD=$(echo "$TOKEN" | cut -d'.' -f2 | tr '_-' '/+' | base64 -d 2>/dev/null)
-          echo "$PAYLOAD" | jq '.sub'
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -90,47 +123,18 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Init, Validate & Plan
-        working-directory: vpc
+      - name: Terraform Init & Validate
+        working-directory: ${{ matrix.folder }}
         run: |
           terraform init
           terraform fmt -check
           terraform validate
-          terraform plan -input=false -out=tfplan
-
-  terraform-merge-apply:
-    name: Terraform Plan & Apply (Main)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production # Optional: adds environment protection rules & secrets
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./terraform # Match your Terraform directory
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ap-south-1
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "1.9.0"
-
-      - name: Terraform Init
-        working-directory: vpc
-        run: terraform init
 
       - name: Terraform Plan
-        working-directory: vpc
+        working-directory: ${{ matrix.folder }}
         run: terraform plan -input=false -out=tfplan
 
-      - name: Terraform Apply
-        working-directory: vpc
+      - name: Terraform Apply (Main Only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: ${{ matrix.folder }}
         run: terraform apply -input=false -auto-approve tfplan
