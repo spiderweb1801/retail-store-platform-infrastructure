@@ -45,12 +45,12 @@ resource "aws_subnet" "db" {
   })
 }
 
-# resource "aws_eip" "nat" {
-#   tags = merge(var.tags, { Name = "${var.environment_name}-nat-eip" })
-# }
+resource "aws_eip" "nat" {
+  tags = merge(var.tags, { Name = "${var.environment_name}-nat-eip" })
+}
 
 resource "aws_nat_gateway" "nat" {
-  # allocation_id = aws_eip.nat.id
+  allocation_id = aws_eip.nat.id
   subnet_id     = values(aws_subnet.public)[0].id
   tags = merge(var.tags, { Name = "${var.environment_name}-nat" })
   depends_on = [aws_internet_gateway.igw]

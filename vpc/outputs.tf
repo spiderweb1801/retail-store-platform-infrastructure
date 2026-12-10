@@ -22,5 +22,3 @@ output "public_subnet_map" {
   value       = module.vpc.public_subnet_map
   description = "Public subnets for ALB, NLB, etc."
 }
-
-
