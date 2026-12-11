@@ -5,9 +5,9 @@ data "terraform_remote_state" "vpc" {
   backend = "s3"
 
   config = {
-    bucket = "tfstate-dev-ap-south-1-lby107"     # Name of the remote S3 bucket where the VPC state is stored
-    key          = "dev/vpc/terraform.tfstate"     // need to update
-    region       = "ap-south-1"                    // need to update
+    bucket = "tfstate-dev-ap-south-1-lby107" # Name of the remote S3 bucket where the VPC state is stored
+    key    = "dev/vpc/terraform.tfstate"     // need to update
+    region = "ap-south-1"                    // need to update
   }
 }
 

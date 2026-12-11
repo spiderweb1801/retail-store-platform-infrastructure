@@ -12,11 +12,11 @@ terraform {
 
   # Remote backend configuration using S3 
   backend "s3" {
-    bucket         = "tfstate-dev-ap-south-1-lby107"         
-    key          = "dev/eks/terraform.tfstate"     // need to update
-    region       = "ap-south-1"                    // need to update                            
-    encrypt        = true                                   
-    use_lockfile   = true     
+    bucket       = "tfstate-dev-ap-south-1-lby107"
+    key          = "dev/eks/terraform.tfstate" // need to update
+    region       = "ap-south-1"                // need to update                            
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
