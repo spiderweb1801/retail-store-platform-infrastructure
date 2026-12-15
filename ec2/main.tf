@@ -66,7 +66,7 @@ data "aws_ssm_parameter" "al2023" {
 resource "aws_security_group" "bastion" {
   name_prefix = "${var.name}-sg-"
   description = "Bastion SSH access"
-  vpc_id      = data.terraform_remote_state.vpc_id
+  vpc_id      = data.terraform_remote_state.vpc.outputs.vpc_id
 
   ingress {
     description = "SSH from trusted CIDRs"
@@ -125,7 +125,7 @@ resource "aws_iam_instance_profile" "bastion" {
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ssm_parameter.al2023.value
   instance_type               = var.instance_type
-  subnet_id                   = data.terraform_remote_state.public_subnet_ids[0]
+  subnet_id                   = data.terraform_remote_state.vpc.outputs.public_subnet_ids[0]
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   key_name                    = var.key_name
   iam_instance_profile        = aws_iam_instance_profile.bastion.name
