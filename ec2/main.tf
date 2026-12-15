@@ -32,11 +32,6 @@ variable "region" {
   default = "ap-south-1"
 }
 
-variable "allowed_ssh_cidrs" {
-  description = "CIDRs allowed to SSH in. Do NOT use 0.0.0.0/0. Example: [\"203.0.113.10/32\"]"
-  type        = list(string)
-}
-
 variable "key_name" {
   description = "Name of an existing EC2 key pair"
   type        = string
