@@ -1,47 +1,3 @@
-# This workflow installs the latest version of Terraform CLI and configures the Terraform CLI configuration file
-# with an API token for Terraform Cloud (app.terraform.io). On pull request events, this workflow will run
-# `terraform init`, `terraform fmt`, and `terraform plan` (speculative plan via Terraform Cloud). On push events
-# to the "main" branch, `terraform apply` will be executed.
-#
-# Documentation for `hashicorp/setup-terraform` is located here: https://github.com/hashicorp/setup-terraform
-#
-# To use this workflow, you will need to complete the following setup steps.
-#
-# 1. Create a `main.tf` file in the root of this repository with the `remote` backend and one or more resources defined.
-#   Example `main.tf`:
-#     # The configuration for the `remote` backend.
-#     terraform {
-#       backend "remote" {
-#         # The name of your Terraform Cloud organization.
-#         organization = "example-organization"
-#
-#         # The name of the Terraform Cloud workspace to store Terraform state files in.
-#         workspaces {
-#           name = "example-workspace"
-#         }
-#       }
-#     }
-#
-#     # An example resource that does nothing.
-#     resource "null_resource" "example" {
-#       triggers = {
-#         value = "A example resource that does nothing!"
-#       }
-#     }
-#
-#
-# 2. Generate a Terraform Cloud user API token and store it as a GitHub secret (e.g. TF_API_TOKEN) on this repository.
-#   Documentation:
-#     - https://www.terraform.io/docs/cloud/users-teams-organizations/api-tokens.html
-#     - https://help.github.com/en/actions/configuring-and-managing-workflows/creating-and-storing-encrypted-secrets
-#
-# 3. Reference the GitHub secret in step using the `hashicorp/setup-terraform` GitHub Action.
-#   Example:
-#     - name: Setup Terraform
-#       uses: hashicorp/setup-terraform@v1
-#       with:
-#         cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
-
 name: Terraform CI/CD
 
 on:
@@ -55,6 +11,8 @@ permissions:
   contents: read
   id-token: write
   pull-requests: write
+  issues: write    # create/close approval issues
+  actions: write   # allow "stop" to cancel the run
 
 jobs:
   detect-changed-folders:
@@ -132,9 +90,92 @@ jobs:
 
       - name: Terraform Plan
         working-directory: ${{ matrix.folder }}
-        run: terraform plan -input=false -out=tfplan
+        run: terraform plan -input=false -no-color -out=tfplan | tee plan.txt
 
-      - name: Terraform Apply (Main Only)
+      # ------------------------------------------------------------------
+      # Approval gate (push to main only)
+      # Approvers reply on the issue with ONE word: yes | no | skip | stop
+      # Set repo variable TF_APPROVERS, e.g. "alice,bob" (GitHub usernames)
+      # ------------------------------------------------------------------
+      - name: Request approval (yes / no / skip / stop)
+        id: approval
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        timeout-minutes: 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APPROVERS: ${{ vars.TF_APPROVERS }}
+          FOLDER: ${{ matrix.folder }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+
+          # Nothing to apply -> skip without bothering anyone
+          if grep -q "No changes" "$FOLDER/plan.txt"; then
+            echo "No infrastructure changes; skipping apply."
+            echo "decision=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SUMMARY=$(grep -E '^Plan:' "$FOLDER/plan.txt" || echo "See plan in the run logs")
+
+          BODY=$(printf '%s\n' \
+            "Terraform apply is waiting for approval." \
+            "" \
+            "- Folder: \`$FOLDER\`" \
+            "- Commit: \`${GITHUB_SHA::7}\`" \
+            "- Plan: $SUMMARY" \
+            "- Full plan: $RUN_URL" \
+            "" \
+            "Reply with a single word as a comment:" \
+            "- \`yes\`  : apply this folder" \
+            "- \`no\`   : reject (this folder's job fails, others continue)" \
+            "- \`skip\` : do not apply this folder, continue with others" \
+            "- \`stop\` : cancel the entire run" \
+            "" \
+            "Allowed approvers: $APPROVERS")
+
+          ISSUE_URL=$(gh issue create \
+            --title "Approve Terraform apply: $FOLDER (${GITHUB_SHA::7})" \
+            --body "$BODY")
+          ISSUE_NUM="${ISSUE_URL##*/}"
+          echo "Approval issue: $ISSUE_URL"
+
+          DECISION=""
+          DECIDED_BY=""
+          while [ -z "$DECISION" ]; do
+            sleep 20
+            while IFS=$'\t' read -r user text; do
+              if echo ",${APPROVERS// /}," | grep -qi ",${user},"; then
+                case "$text" in
+                  yes|no|skip|stop) DECISION="$text"; DECIDED_BY="$user"; break ;;
+                esac
+              fi
+            done < <(gh api "repos/$GH_REPO/issues/$ISSUE_NUM/comments" --paginate \
+              --jq '.[] | [.user.login, (.body | ascii_downcase | gsub("^\\s+|\\s+$"; ""))] | @tsv')
+          done
+
+          echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
+          gh issue comment "$ISSUE_NUM" --body "Decision \`$DECISION\` recorded from @$DECIDED_BY."
+          gh issue close "$ISSUE_NUM" --reason completed
+
+          case "$DECISION" in
+            no)
+              echo "::error::Apply rejected by $DECIDED_BY"
+              exit 1
+              ;;
+            stop)
+              echo "::warning::Run stopped by $DECIDED_BY"
+              gh run cancel "$GITHUB_RUN_ID"
+              sleep 60
+              exit 1
+              ;;
+          esac
+
+      - name: Terraform Apply (approved only)
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          steps.approval.outputs.decision == 'yes'
         working-directory: ${{ matrix.folder }}
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply -input=false tfplan
