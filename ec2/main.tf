@@ -1,0 +1,154 @@
+terraform {
+  # Minimum Terraform CLI version required
+  required_version = ">= 1.12.0"
+
+  # Required providers and version constraints
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = ">= 6.0"
+    }
+  }
+
+  # Remote backend configuration using S3 
+  backend "s3" {
+    bucket       = "tfstate-dev-ap-south-1-lby107"
+    key          = "dev/ec2/terraform.tfstate" // need to update
+    region       = "ap-south-1"                // need to update                            
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+############################
+# Variables
+############################
+variable "region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "allowed_ssh_cidrs" {
+  description = "CIDRs allowed to SSH in. Do NOT use 0.0.0.0/0. Example: [\"203.0.113.10/32\"]"
+  type        = list(string)
+}
+
+variable "key_name" {
+  description = "Name of an existing EC2 key pair"
+  type        = string
+  default     = "ec2-keypair"
+}
+
+variable "instance_type" {
+  type    = string
+  default = "t3.micro"
+}
+
+variable "name" {
+  type    = string
+  default = "bastion"
+}
+
+############################
+# AMI: latest Amazon Linux 2023
+############################
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
+
+############################
+# Security group
+############################
+resource "aws_security_group" "bastion" {
+  name_prefix = "${var.name}-sg-"
+  description = "Bastion SSH access"
+  vpc_id      = data.terraform_remote_state.vpc_id
+
+  ingress {
+    description = "SSH from trusted CIDRs"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "Allow all outbound"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = { Name = "${var.name}-sg" }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+############################
+# IAM role (SSM Session Manager as a backup access path)
+############################
+data "aws_iam_policy_document" "assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "bastion" {
+  name_prefix        = "${var.name}-role-"
+  assume_role_policy = data.aws_iam_policy_document.assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.bastion.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "bastion" {
+  name_prefix = "${var.name}-profile-"
+  role        = aws_iam_role.bastion.name
+}
+
+############################
+# EC2 instance
+############################
+resource "aws_instance" "bastion" {
+  ami                         = data.aws_ssm_parameter.al2023.value
+  instance_type               = var.instance_type
+  subnet_id                   = data.terraform_remote_state.public_subnet_ids[0]
+  vpc_security_group_ids      = [aws_security_group.bastion.id]
+  key_name                    = var.key_name
+  iam_instance_profile        = aws_iam_instance_profile.bastion.name
+  associate_public_ip_address = true
+
+  root_block_device {
+    volume_type = "gp3"
+    volume_size = 20
+    encrypted   = true
+  }
+
+  tags = { Name = var.name }
+
+  lifecycle {
+    ignore_changes = [ami] # avoid replacement when a newer AMI is published
+  }
+}
+
+
+############################
+# Outputs
+############################
+output "bastion_security_group_id" {
+  description = "Reference this SG in private instances' ingress rules (port 22)"
+  value       = aws_security_group.bastion.id
+}
