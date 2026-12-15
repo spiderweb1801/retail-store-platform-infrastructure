@@ -109,6 +109,10 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -uo pipefail
+          if [ -z "${APPROVERS// /}" ]; then
+            echo "::error::TF_APPROVERS variable is not set"
+            exit 1
+          fi
 
           # Nothing to apply -> skip without bothering anyone
           if grep -q "No changes" "$FOLDER/plan.txt"; then
