@@ -149,7 +149,7 @@ resource "aws_instance" "bastion" {
         aarch64) ARCH=arm64 ;;
       esac
       curl -fsSLo /usr/local/bin/kubectl \
-        "https://dl.k8s.io/release/${var.kubectl_version}/bin/linux/$ARCH/kubectl"
+        "https://dl.k8s.io/release/1.34/bin/linux/$ARCH/kubectl"
       chmod 0755 /usr/local/bin/kubectl
 
       # Convenience alias and completion for all users
