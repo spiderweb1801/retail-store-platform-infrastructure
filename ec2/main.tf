@@ -132,6 +132,32 @@ resource "aws_instance" "bastion" {
     encrypted   = true
   }
 
+  user_data = <<-EOF
+      #!/bin/bash
+      set -euxo pipefail
+
+      dnf update -y
+
+      # Harden SSH
+      sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+      sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+      systemctl restart sshd
+
+      # Install kubectl (pick binary by CPU architecture)
+      case "$(uname -m)" in
+        x86_64)  ARCH=amd64 ;;
+        aarch64) ARCH=arm64 ;;
+      esac
+      curl -fsSLo /usr/local/bin/kubectl \
+        "https://dl.k8s.io/release/${var.kubectl_version}/bin/linux/$ARCH/kubectl"
+      chmod 0755 /usr/local/bin/kubectl
+
+      # Convenience alias and completion for all users
+      echo 'alias k=kubectl' > /etc/profile.d/kubectl.sh
+      echo 'source <(kubectl completion bash)' >> /etc/profile.d/kubectl.sh
+    EOF
+
+
   tags = { Name = var.name }
 
   lifecycle {
