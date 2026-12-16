@@ -15,7 +15,7 @@ cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
 
 # EKS Node Group Configuration
 node_instance_types = ["t3.small"] # Replace with desired types
-node_capacity_type  = "SPOT"  # or "ON_DEMAND"
+node_capacity_type  = "SPOT"       # or "ON_DEMAND"
 node_disk_size      = 20
 
 
