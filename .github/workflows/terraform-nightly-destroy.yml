@@ -2,7 +2,7 @@ name: Nightly Terraform Destroy
 
 on:
   schedule:
-    - cron: "40 17 * * *"
+    - cron: "15 18 * * *"
 
 permissions:
   contents: read
