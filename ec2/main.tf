@@ -105,15 +105,15 @@ resource "aws_iam_role" "bastion" {
 }
 
 resource "aws_iam_policy" "ec2_eks" {
-  name = "eks-describe-cluster"
-  role = aws_iam_role.bastion.id
+  name        = "bastion-eks-describe-cluster"
+  description = "Allow the bastion to describe the EKS cluster for update-kubeconfig"
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
         Effect   = "Allow"
-        Action   = "eks:*"
+        Action   = ["eks:*"]
         Resource = "*"
       }
     ]
