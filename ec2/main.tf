@@ -172,6 +172,9 @@ resource "aws_instance" "bastion" {
       # Convenience alias and completion for all users
       echo 'alias k=kubectl' > /etc/profile.d/kubectl.sh
       echo 'source <(kubectl completion bash)' >> /etc/profile.d/kubectl.sh
+
+      aws eks update-kubeconfig --region ap-south-1 --name retail-dev-eksdemo1
+      kubectl get nodes
     EOF
 
 
