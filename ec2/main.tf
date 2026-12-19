@@ -104,7 +104,7 @@ resource "aws_iam_role" "bastion" {
   assume_role_policy = data.aws_iam_policy_document.assume.json
 }
 
-resource "aws_iam_role_policy" "ec2_eks" {
+resource "aws_iam_policy" "ec2_eks" {
   name = "eks-describe-cluster"
   role = aws_iam_role.bastion.id
 
