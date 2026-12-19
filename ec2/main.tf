@@ -104,9 +104,25 @@ resource "aws_iam_role" "bastion" {
   assume_role_policy = data.aws_iam_policy_document.assume.json
 }
 
-resource "aws_iam_role_policy_attachment" "ssm" {
+resource "aws_iam_policy" "ec2_eks" {
+  name        = "bastion-eks-describe-cluster"
+  description = "Allow the bastion to describe the EKS cluster for update-kubeconfig"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["eks:*"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_eks" {
   role       = aws_iam_role.bastion.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+  policy_arn = aws_iam_policy.ec2_eks.arn
 }
 
 resource "aws_iam_instance_profile" "bastion" {
@@ -144,12 +160,7 @@ resource "aws_instance" "bastion" {
       systemctl restart sshd
 
       # Install kubectl (pick binary by CPU architecture)
-      case "$(uname -m)" in
-        x86_64)  ARCH=amd64 ;;
-        aarch64) ARCH=arm64 ;;
-      esac
-      curl -fsSLo /usr/local/bin/kubectl \
-        "https://dl.k8s.io/release/1.34/bin/linux/$ARCH/kubectl"
+      curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/v1.34.1/bin/linux/amd64/kubectl"
       chmod 0755 /usr/local/bin/kubectl
 
       # Convenience alias and completion for all users
