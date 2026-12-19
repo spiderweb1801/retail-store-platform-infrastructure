@@ -1,0 +1,42 @@
+name: Nightly Terraform Destroy
+
+on:
+  schedule:
+    - cron: "30 16 * * *"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  destroy:
+    name: Destroy Terraform resources (${{ matrix.folder }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [eks, ec2]
+    concurrency:
+      group: terraform-state-${{ matrix.folder }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        working-directory: ${{ matrix.folder }}
+        run: terraform init -input=false
+
+      - name: Terraform Destroy
+        working-directory: ${{ matrix.folder }}
+        run: terraform destroy -input=false -auto-approve -lock-timeout=5m

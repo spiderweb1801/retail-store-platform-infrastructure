@@ -63,6 +63,9 @@ jobs:
     needs: detect-changed-folders
     if: needs.detect-changed-folders.outputs.folders != '[]'
     runs-on: ubuntu-latest
+    concurrency:
+      group: terraform-state-${{ matrix.folder }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

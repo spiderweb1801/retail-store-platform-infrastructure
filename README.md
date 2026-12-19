@@ -1,6 +1,10 @@
 # retail-store-platform-infrastructure
 Contains Terraform, AWS EKS infrastructure, Kubernetes manifests, individual Helm charts, ArgoCD configuration, security, observability and documentation.
 
+## Nightly Terraform cleanup
+
+The `Nightly Terraform Destroy` workflow destroys the `eks` and `ec2` Terraform states every day at 10:00 PM India Standard Time (16:30 UTC). It intentionally leaves the `vpc` state and `s3_remote_backend` untouched so networking and Terraform state storage remain available. AWS credentials are assumed through the existing `AWS_ROLE_ARN` GitHub Actions secret.
+
 
 We are going to work sequentially on the below:
 1. Terraform code to deploy:
