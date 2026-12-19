@@ -130,6 +130,12 @@ resource "aws_iam_instance_profile" "bastion" {
   role        = aws_iam_role.bastion.name
 }
 
+
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.bastion.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 ############################
 # EC2 instance
 ############################
