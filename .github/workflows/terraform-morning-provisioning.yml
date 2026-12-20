@@ -37,6 +37,6 @@ jobs:
         working-directory: ${{ matrix.folder }}
         run: terraform init -input=false
 
-      - name: Terraform Destroy
+      - name: Terraform Deploy
         working-directory: ${{ matrix.folder }}
         run: terraform apply -input=false -auto-approve
