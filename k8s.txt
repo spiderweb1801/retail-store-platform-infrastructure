@@ -1,0 +1,4 @@
+aws eks update-kubeconfig --name <cluster_name> --region <aws_region>
+
+kubectl port-forward deploy/catalog 7080:8080
+
