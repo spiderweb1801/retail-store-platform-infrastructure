@@ -4,6 +4,6 @@ output "roles" {
     bastion           = aws_iam_instance_profile.bastion.name
     eks_role_arn      = aws_iam_role.eks_cluster.arn
     eks_nodegroup_arn = aws_iam_role.eks_nodegroup_role.arn
-    bastion_role      = aws_iam_role.bastion.arn
+    bastion_arn       = aws_iam_role.bastion.arn
   }
 }
