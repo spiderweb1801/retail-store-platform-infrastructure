@@ -21,3 +21,16 @@ variable "aws_region" {
   type        = string
   default     = "ap-south-1"
 }
+
+variable "bastion_name" {
+  type    = string
+  default = "bastion"
+}
+
+variable "tags" {
+  description = "Tags to apply to EKS and related resources"
+  type        = map(string)
+  default = {
+    Terraform = "true"
+  }
+}

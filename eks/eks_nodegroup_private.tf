@@ -8,7 +8,7 @@ resource "aws_eks_node_group" "private_nodes" {
   node_group_name = "${local.name}-private-ng"
 
   # IAM role that EC2 worker nodes will assume
-  node_role_arn = aws_iam_role.eks_nodegroup_role.arn
+  node_role_arn = data.terraform_remote_state.iam.roles.eks_nodegroup_arn //aws_iam_role.eks_nodegroup_role.arn
 
   # Subnets where the worker nodes will be launched (typically private subnets)
   subnet_ids = data.terraform_remote_state.vpc.outputs.private_subnet_ids
@@ -63,9 +63,9 @@ resource "aws_eks_node_group" "private_nodes" {
   })
 
   # Ensure IAM role policies are attached before creating the node group
-  depends_on = [
-    aws_iam_role_policy_attachment.eks_worker_node_policy,
-    aws_iam_role_policy_attachment.eks_cni_policy,
-    aws_iam_role_policy_attachment.eks_ecr_policy
-  ]
+  # depends_on = [
+  #   aws_iam_role_policy_attachment.eks_worker_node_policy,
+  #   aws_iam_role_policy_attachment.eks_cni_policy,
+  #   aws_iam_role_policy_attachment.eks_ecr_policy
+  # ]
 }

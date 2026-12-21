@@ -57,11 +57,11 @@ output "private_node_group_name" {
 # ------------------------------------------------------------------------------
 # Output the IAM Role ARN used by the EKS Node Group
 # Useful for IRSA setup or attaching additional permissions
-# ------------------------------------------------------------------------------
-output "eks_node_instance_role_arn" {
-  value       = aws_iam_role.eks_nodegroup_role.arn
-  description = "IAM Role ARN used by EKS node group (EC2 worker nodes)"
-}
+# # ------------------------------------------------------------------------------
+# output "eks_node_instance_role_arn" {
+#   value       = aws_iam_role.eks_nodegroup_role.arn
+#   description = "IAM Role ARN used by EKS node group (EC2 worker nodes)"
+# }
 
 # ------------------------------------------------------------------------------
 # Output command to configure kubectl for this EKS cluster

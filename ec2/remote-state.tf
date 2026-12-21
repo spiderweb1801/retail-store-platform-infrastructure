@@ -11,6 +11,16 @@ data "terraform_remote_state" "vpc" {
   }
 }
 
+data "terraform_remote_state" "iam" {
+  backend = "s3"
+
+  config = {
+    bucket = "tfstate-dev-ap-south-1-lby107" # Name of the remote S3 bucket where the VPC state is stored
+    key    = "dev/iam/terraform.tfstate"     // need to update
+    region = "ap-south-1"                    // need to update
+  }
+}
+
 # --------------------------------------------------------------------
 # Output the VPC ID from the remote VPC state
 # --------------------------------------------------------------------
