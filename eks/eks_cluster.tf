@@ -10,7 +10,7 @@ resource "aws_eks_cluster" "main" {
   version = var.cluster_version
 
   # IAM role used by EKS to manage the control plane
-  role_arn = data.terraform_remote_state.iam.roles.eks_role_arn //aws_iam_role.eks_cluster.arn
+  role_arn = data.terraform_remote_state.iam.outputs.roles.eks_role_arn //aws_iam_role.eks_cluster.arn
 
   # VPC configuration for control plane networking
   vpc_config {

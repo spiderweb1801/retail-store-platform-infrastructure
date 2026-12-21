@@ -145,7 +145,7 @@ resource "aws_instance" "bastion" {
   subnet_id                   = data.terraform_remote_state.vpc.outputs.public_subnet_ids[0]
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   key_name                    = var.key_name
-  iam_instance_profile        = data.terraform_remote_state.iam.roles.bastion //aws_iam_instance_profile.bastion.name
+  iam_instance_profile        = data.terraform_remote_state.iam.outputs.roles.bastion //aws_iam_instance_profile.bastion.name
   associate_public_ip_address = true
 
   root_block_device {
