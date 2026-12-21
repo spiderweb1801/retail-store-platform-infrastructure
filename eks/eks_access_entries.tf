@@ -2,7 +2,7 @@ locals {
   cluster_name = "retail-dev-eksdemo1"
 
   admin_principals = {
-    superuser = "arn:aws:iam::922085930418:user/superuser" # only if it is NOT OIDC_Admin_Role
+    superuser = "arn:aws:iam::922085930418:user/superuser"                # only if it is NOT OIDC_Admin_Role
     bastion   = data.terraform_remote_state.iam.outputs.roles.bastion_arn //"arn:aws:iam::922085930418:role/bastion-role-077898225c38a87cfdc5eae10a"
   }
 }
