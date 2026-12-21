@@ -10,7 +10,7 @@ resource "aws_eks_cluster" "main" {
   version = var.cluster_version
 
   # IAM role used by EKS to manage the control plane
-  role_arn = aws_iam_role.eks_cluster.arn
+  role_arn = data.terraform_remote_state.iam.outputs.roles.eks_role_arn //aws_iam_role.eks_cluster.arn
 
   # VPC configuration for control plane networking
   vpc_config {
@@ -43,10 +43,10 @@ resource "aws_eks_cluster" "main" {
 
   # Ensure IAM policy attachments complete before cluster creation
   # Helps avoid race conditions during provisioning and destroy
-  depends_on = [
-    aws_iam_role_policy_attachment.eks_cluster_policy,
-    aws_iam_role_policy_attachment.eks_vpc_resource_controller
-  ]
+  # depends_on = [
+  #   aws_iam_role_policy_attachment.eks_cluster_policy,
+  #   aws_iam_role_policy_attachment.eks_vpc_resource_controller
+  # ]
 
   # Common tags applied to the EKS cluster
   tags = var.tags
