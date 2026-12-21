@@ -2,7 +2,7 @@ name: Morning Terraform Provisioning
 
 on:
   schedule:
-    - cron: "30 22 * * *"
+    - cron: "15 20 * * *"
 
 permissions:
   contents: read
