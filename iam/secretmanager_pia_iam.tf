@@ -22,7 +22,7 @@ data "aws_iam_policy_document" "catalog_db_secret" {
     ]
 
     resources = [
-      "arn:aws:secretsmanager:us-east-1:922085930418:secret:*",
+      "arn:aws:secretsmanager:ap-south-1:922085930418:secret:*",
     ]
   }
 }
