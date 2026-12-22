@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   destroy:
-    name: Destroy Terraform resources (${{ matrix.folder }})
+    name: Deploy Terraform resources (${{ matrix.folder }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
