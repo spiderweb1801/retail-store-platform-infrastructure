@@ -174,7 +174,6 @@ resource "aws_instance" "bastion" {
       echo 'source <(kubectl completion bash)' >> /etc/profile.d/kubectl.sh
 
       aws eks update-kubeconfig --region ap-south-1 --name retail-dev-eksdemo1
-      kubectl get nodes
 
       curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
       chmod 700 get_helm.sh
