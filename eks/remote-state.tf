@@ -26,7 +26,7 @@ data "terraform_remote_state" "secrets" {
 
   config = {
     bucket = "tfstate-dev-ap-south-1-lby107" # Name of the remote S3 bucket where the VPC state is stored
-    key    = "dev/secrets/terraform.tfstate"     // need to update
+    key    = "dev/secrets/terraform.tfstate" // need to update
     region = "ap-south-1"                    // need to update
   }
 }
