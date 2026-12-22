@@ -6,11 +6,11 @@ spec:
   provider: aws
   parameters:
     objects: |
-      - objectName: "catalog-db-secret-1"
+      - objectName: "catalog-db-secret"
         objectType: "secretsmanager"
         jmesPath:
-          - path: "MYSQL_USER"
+          - path: "username"
             objectAlias: "MYSQL_USER"
-          - path: "MYSQL_PASSWORD"
+          - path: "password"
             objectAlias: "MYSQL_PASSWORD"
     usePodIdentity: "true"
