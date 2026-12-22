@@ -1,0 +1,52 @@
+##HELM INSTALLATION IN BASTION
+
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+chmod 700 get_helm.sh
+./get_helm.sh
+helm version
+
+helm repo add secrets-store-csi-driver https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts
+helm repo add aws-secrets-manager https://aws.github.io/secrets-store-csi-driver-provider-aws
+helm repo update
+
+# List Helm Repos
+helm repo list
+
+## **Step-03: Install the Secrets Store CSI Driver**
+
+Install the core driver that enables Kubernetes to mount external secrets.
+
+```bash
+# Install the Secrets Store CSI Driver in the kube-system namespace:
+helm install csi-secrets-store \
+  secrets-store-csi-driver/secrets-store-csi-driver \
+  --namespace kube-system \
+  --set tokenRequests[0].audience="pods.eks.amazonaws.com"
+
+# List all Helm releases across namespaces:
+helm list --all-namespaces
+
+# List releases only in the kube-system namespace:
+helm list -n kube-system
+
+# Verify installation status, pods, and resources created by the release:
+helm status csi-secrets-store -n kube-system
+
+
+# Verify pods:
+kubectl get pods -n kube-system -l app=secrets-store-csi-driver
+
+### Step-04-01: Install the AWS Provider
+
+```bash
+# Install the AWS Secrets Manager CSI Driver Provider in the kube-system namespace.
+helm install secrets-provider-aws \
+  aws-secrets-manager/secrets-store-csi-driver-provider-aws \
+  --namespace kube-system \
+  --set secrets-store-csi-driver.install=false
+
+# List installed Helm Releases
+helm list -n kube-system
+
+# Inspect the AWS provider Helm release:
+helm status secrets-provider-aws -n kube-system
